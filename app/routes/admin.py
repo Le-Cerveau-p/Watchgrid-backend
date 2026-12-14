@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -7,7 +5,6 @@ from sqlalchemy.orm import Session
 from ..dependencies import get_db_session, require_admin
 from ..models import Movie, MovieComment, MovieRequest, RecommendationEvent, SearchHistory, User, UserMovieInteraction
 from ..schemas.movie import MovieBase
-from ..schemas.user import UserListItem
 from ..services.movie_service import MovieService, movie_to_dict
 from ..services.notification_service import NotificationService
 

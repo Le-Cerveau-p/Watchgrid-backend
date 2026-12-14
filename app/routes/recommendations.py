@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from ..dependencies import get_artifact_store, get_current_user, get_db_session
 from ..models import Movie
-from ..schemas.recommendation import RecommendationResponse
 from ..services.recommender import RecommendationService
 
 router = APIRouter(prefix="/api/recommendations", tags=["recommendations"])

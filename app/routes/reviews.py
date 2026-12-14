@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..dependencies import get_current_user, get_db_session
 from ..models import Movie, MovieComment, User
-from ..schemas.review import CommentCreate, CommentRead, CommentUpdate
+from ..schemas.review import CommentCreate, CommentUpdate
 
 router = APIRouter(prefix="/api", tags=["reviews"])
 

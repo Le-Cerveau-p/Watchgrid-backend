@@ -1,12 +1,9 @@
-from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..dependencies import get_current_user, get_db_session
-from ..models import Movie, User, UserMovieInteraction
-from ..schemas.movie import MovieRead
+from ..models import User, UserMovieInteraction
 from ..schemas.user import UserRead, UserUpdate
 from ..services.movie_service import movie_to_dict
 

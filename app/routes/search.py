@@ -3,7 +3,6 @@ from sqlalchemy import cast, func, select, String
 from sqlalchemy.orm import Session
 
 from ..dependencies import get_artifact_store, get_db_session, get_optional_current_user
-from ..schemas.recommendation import SearchResponse
 from ..models import Movie
 from ..services.movie_service import _json_list
 from ..services.search import SearchService
