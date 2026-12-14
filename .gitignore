@@ -1,0 +1,54 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and database backups
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite3
+*.bak
+
+# Raw, imported, and generated datasets
+data/
+!data/.gitkeep
+
+# Local SQLite command-line tools
+sqlite-tools-win-x64-*/
+
+# Generated recommendation artifacts
+*.faiss
+*.pkl
+*.npz
+*.dat
+
+# Generated import and training files
+data/movie_import_index.json
+*.log
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
