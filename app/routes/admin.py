@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -7,6 +9,7 @@ from ..models import Movie, MovieComment, MovieRequest, RecommendationEvent, Sea
 from ..schemas.movie import MovieBase
 from ..services.movie_service import MovieService, movie_to_dict
 from ..services.notification_service import NotificationService
+from ..services.movie_sync import sync_from_tmdb
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -97,6 +100,17 @@ def create_movie(movie: MovieBase, db: Session = Depends(get_db_session), _: Use
     NotificationService.movie_added(db, created)
     db.commit()
     return movie_to_dict(created, include_internal=True)
+
+
+@router.post("/movies/sync")
+def sync_movie_catalog(pages: int = 1, db: Session = Depends(get_db_session), _: User = Depends(require_admin)):
+    if pages < 1 or pages > 10:
+        raise HTTPException(status_code=400, detail="pages must be between 1 and 10")
+    try:
+        result = sync_from_tmdb(db, pages=pages)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return asdict(result)
 
 
 @router.patch("/movies/{movie_id}")

@@ -25,6 +25,10 @@ class Settings(BaseSettings):
         default="sentence-transformers/all-MiniLM-L6-v2",
         alias="SENTENCE_TRANSFORMER_MODEL",
     )
+    tmdb_api_key: str | None = Field(default=None, alias="TMDB_API_KEY")
+    tmdb_base_url: str = Field(default="https://api.themoviedb.org/3", alias="TMDB_BASE_URL")
+    tmdb_language: str = Field(default="en-US", alias="TMDB_LANGUAGE")
+    movie_sync_min_vote_count: int = Field(default=25, alias="MOVIE_SYNC_MIN_VOTE_COUNT")
     auto_create_tables: bool = Field(default=False, alias="AUTO_CREATE_TABLES")
     recommendation_collaborative_weight: float = Field(default=0.50, alias="RECOMMENDATION_COLLABORATIVE_WEIGHT")
     recommendation_content_weight: float = Field(default=0.35, alias="RECOMMENDATION_CONTENT_WEIGHT")

@@ -84,6 +84,8 @@ The API is available at `http://localhost:8000`. Interactive API documentation i
 | `CORS_ORIGINS` | Comma-separated frontend origins |
 | `AUTO_CREATE_TABLES` | Automatically create tables for local development |
 | `SENTENCE_TRANSFORMER_MODEL` | Embedding model used by the recommender |
+| `TMDB_API_KEY` | Optional TMDB key used by automatic movie discovery |
+| `MOVIE_SYNC_MIN_VOTE_COUNT` | Minimum provider vote count for discovered movies |
 
 ## Import movie data
 
@@ -118,6 +120,16 @@ python -m app.evaluation
 ```
 
 This writes metrics to `evaluation/baseline.json`. The evaluation tests verify metric correctness and reproducibility; future model scores should be compared against the baseline as monitoring data rather than used as brittle pass/fail requirements.
+
+## Automatic movie discovery
+
+Set `TMDB_API_KEY` in `.env`, then run a discovery sync manually:
+
+```powershell
+python scripts/sync_movies.py --pages 1
+```
+
+Admins can also call `POST /api/admin/movies/sync?pages=1`. The sync is idempotent: TMDB IDs prevent duplicates, existing records are updated, and invalid records are skipped. A daily scheduler such as Cloudflare Cron or GitHub Actions can call the same backend command or protected admin endpoint later.
 
 ## Generate local movie embeddings
 
