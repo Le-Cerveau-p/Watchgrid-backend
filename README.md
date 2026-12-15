@@ -105,6 +105,14 @@ python -m ruff check app tests scripts
 
 GitHub Actions runs linting and tests automatically on pushes and pull requests.
 
+Run the deterministic evaluation baseline:
+
+```powershell
+python -m app.evaluation
+```
+
+This writes metrics to `evaluation/baseline.json`. The evaluation tests verify metric correctness and reproducibility; future model scores should be compared against the baseline as monitoring data rather than used as brittle pass/fail requirements.
+
 ## Generate local movie embeddings
 
 After importing movies, generate or rebuild the local FAISS content-search artifacts with:
