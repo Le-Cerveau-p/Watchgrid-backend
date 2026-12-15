@@ -76,6 +76,8 @@ The API is available at `http://localhost:8000`. Interactive API documentation i
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | SQLAlchemy database URL; SQLite is the default |
+| `REDIS_URL` | Optional Redis connection URL; leave blank to use the local fallback |
+| `CACHE_TTL_SECONDS` | TTL for recommendation and popularity caches |
 | `JWT_SECRET_KEY` | Secret used to sign access tokens |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token lifetime |
 | `ARTIFACTS_DIR` | Recommendation artifact directory |

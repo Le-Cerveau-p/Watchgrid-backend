@@ -15,6 +15,7 @@ from app.database import Base, SessionLocal, engine
 from app.models import User
 from app.security import hash_password
 from app.services.artifact_store import ArtifactStore
+from app.services.cache_registry import get_cache
 
 
 class FakeSemanticModel:
@@ -70,10 +71,12 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def reset_database():
+    get_cache().clear()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+    get_cache().clear()
 
 
 @pytest.fixture()

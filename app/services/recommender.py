@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..models import CachedRecommendation, Movie, RecommendationModelVersion, UserMovieInteraction, UserTasteProfile
 from .artifact_store import ArtifactStore
+from .cache_registry import get_cache
 from .movie_service import MovieService, _json_list, movie_to_dict
 from .notification_service import NotificationService
 
@@ -60,6 +61,9 @@ class RecommendationService:
             profile.dirty = True
             profile.updated_at = datetime.now(timezone.utc)
         db.execute(CachedRecommendation.__table__.delete().where(CachedRecommendation.user_id == user_id))
+        cache = get_cache()
+        cache.delete(f"recommendations:home:{user_id}")
+        cache.delete_prefix("recommendations:popular:")
 
     def _embedding_row_for_movie(self, movie: Movie) -> int | None:
         return movie.embedding_row if movie.embedding_row is not None else self.artifacts.movie_indices.get(movie.title.lower())
@@ -212,6 +216,11 @@ class RecommendationService:
         return {movie_id: sum(values) / len(values) for movie_id, values in scores.items()}
 
     def _popularity_scores(self, excluded: set[int], limit: int) -> dict[int, float]:
+        cache = get_cache()
+        cache_key = f"recommendations:popular:{limit}"
+        cached = cache.get_json(cache_key)
+        if cached is not None:
+            return {int(movie_id): float(score) for movie_id, score in cached.items() if int(movie_id) not in excluded}
         mean_rating = float(self.db.scalar(select(func.avg(Movie.vote_average)).where(Movie.vote_average > 0)) or 0.0)
         floor = 100.0
         movies = self.db.scalars(select(Movie).where(Movie.vote_count > 0).order_by(Movie.vote_count.desc()).limit(max(limit * 20, 200))).all()
@@ -225,7 +234,8 @@ class RecommendationService:
             bayesian = (votes / (votes + floor)) * rating + (floor / (votes + floor)) * mean_rating
             recency = 1.0 + max(0.0, min(0.12, ((movie.release_year or current_year) - (current_year - 10)) / 100.0))
             scores[movie.id] = bayesian * recency
-        return scores
+        cache.set_json(cache_key, scores, ttl=self.settings.cache_ttl_seconds)
+        return {movie_id: score for movie_id, score in scores.items() if movie_id not in excluded}
 
     def _genre_preference_scores(self, interactions: list[UserMovieInteraction], excluded: set[int]) -> dict[int, float]:
         preferences: defaultdict[str, float] = defaultdict(float)
@@ -326,6 +336,11 @@ class RecommendationService:
         return [{"movie": movie_to_dict(row.movie), "content_score": row.content_score, "collaborative_score": row.collaborative_score, "popularity_score": row.popularity_score, "score": row.score, "recommendation_type": row.recommendation_type, "explanation": row.explanation} for row in rows if row.movie]
 
     def home_recommendations(self, user_id: str, limit: int = 12) -> list[dict[str, Any]]:
+        cache = get_cache()
+        cache_key = f"recommendations:home:{user_id}"
+        cached = cache.get_json(cache_key)
+        if cached is not None:
+            return cached[:limit]
         interactions = self._interactions(user_id)
         profile = self._profile(user_id, interactions)
         rows = self.db.scalars(select(CachedRecommendation).where(CachedRecommendation.user_id == user_id, CachedRecommendation.profile_version == profile.profile_version, CachedRecommendation.model_version == self.settings.recommendation_model_version).order_by(CachedRecommendation.rank)).all()
@@ -342,6 +357,7 @@ class RecommendationService:
         if self.db.get(RecommendationModelVersion, self.settings.recommendation_model_version) is None:
             self.db.add(RecommendationModelVersion(version=self.settings.recommendation_model_version, model_type="hybrid", artifact_path=str(self.artifacts.artifacts_dir), active=True))
         self.db.flush()
+        cache.set_json(cache_key, items, ttl=self.settings.cache_ttl_seconds)
         return items[:limit]
 
     def hybrid_for_movies(self, source_movies: list[Movie], user_id: str | None = None, limit: int = 10, exclude_watched: bool = True) -> list[dict[str, Any]]:

@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str = Field(default="sqlite:///./movierec.db", alias="DATABASE_URL")
+    redis_url: str | None = Field(default=None, alias="REDIS_URL")
+    cache_ttl_seconds: int = Field(default=300, alias="CACHE_TTL_SECONDS")
     jwt_secret_key: str = Field(default="change-me-now", alias="JWT_SECRET_KEY")
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
     access_token_expire_minutes: int = Field(default=60 * 24, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
