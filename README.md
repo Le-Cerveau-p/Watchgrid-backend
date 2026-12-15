@@ -107,6 +107,10 @@ python -m ruff check app tests scripts
 
 GitHub Actions runs linting and tests automatically on pushes and pull requests.
 
+## Observability
+
+Requests emit structured JSON logs containing a correlation ID, HTTP method, path, status, and latency. Clients may send an `X-Request-ID` header; the API preserves it in the response. Recommendation endpoints also record completion time and failures without logging tokens, emails, query text, or recommendation payloads.
+
 Run the deterministic evaluation baseline:
 
 ```powershell

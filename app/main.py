@@ -16,8 +16,10 @@ from .routes.reviews import router as reviews_router
 from .routes.search import router as search_router
 from .routes.users import router as users_router
 from .services.artifact_store import ArtifactStore
+from .observability import configure_logging, request_logging_middleware
 
 settings = get_settings()
+configure_logging()
 
 
 @asynccontextmanager
@@ -30,6 +32,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="MovieRec API", version="1.0.0", lifespan=lifespan)
+app.middleware("http")(request_logging_middleware)
 
 app.add_middleware(
     CORSMiddleware,
