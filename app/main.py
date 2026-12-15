@@ -27,7 +27,15 @@ async def lifespan(app: FastAPI):
     if settings.auto_create_tables:
         Base.metadata.create_all(bind=engine)
 
-    app.state.artifact_store = ArtifactStore.load(settings)
+    try:
+        app.state.artifact_store = ArtifactStore.load(settings)
+    except (FileNotFoundError, OSError, ValueError) as exc:
+        # The API and database can start before optional recommendation artifacts
+        # are imported/generated in a fresh development environment.
+        app.state.artifact_store = None
+        import logging
+
+        logging.getLogger("watchgrid").warning("recommendation_artifacts_unavailable: %s", type(exc).__name__)
     yield
 
 
