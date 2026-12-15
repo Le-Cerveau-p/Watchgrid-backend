@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     recommendation_collaborative_weight: float = Field(default=0.50, alias="RECOMMENDATION_COLLABORATIVE_WEIGHT")
     recommendation_content_weight: float = Field(default=0.35, alias="RECOMMENDATION_CONTENT_WEIGHT")
     recommendation_popularity_weight: float = Field(default=0.15, alias="RECOMMENDATION_POPULARITY_WEIGHT")
+    recommendation_genre_weight: float = Field(default=0.10, alias="RECOMMENDATION_GENRE_WEIGHT")
     recommendation_stale_minutes: int = Field(default=60 * 24, alias="RECOMMENDATION_STALE_MINUTES")
     recommendation_model_version: str = Field(default="hybrid-v1", alias="RECOMMENDATION_MODEL_VERSION")
     recommendation_min_collaborative_signals: int = Field(default=2, alias="RECOMMENDATION_MIN_COLLABORATIVE_SIGNALS")

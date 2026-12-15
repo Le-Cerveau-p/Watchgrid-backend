@@ -27,16 +27,19 @@ class RecommendationCandidate:
     content_score: float = 0.0
     collaborative_score: float = 0.0
     popularity_score: float = 0.0
+    genre_score: float = 0.0
     final_score: float = 0.0
 
     def model_type(self) -> str:
-        count = sum(value > 0 for value in (self.content_score, self.collaborative_score, self.popularity_score))
+        count = sum(value > 0 for value in (self.content_score, self.collaborative_score, self.popularity_score, self.genre_score))
         if count > 1:
             return "hybrid"
         if self.collaborative_score > 0:
             return "collaborative"
         if self.content_score > 0:
             return "content"
+        if self.genre_score > 0:
+            return "genre"
         return "popularity"
 
 
@@ -224,6 +227,23 @@ class RecommendationService:
             scores[movie.id] = bayesian * recency
         return scores
 
+    def _genre_preference_scores(self, interactions: list[UserMovieInteraction], excluded: set[int]) -> dict[int, float]:
+        preferences: defaultdict[str, float] = defaultdict(float)
+        for interaction in interactions:
+            if not interaction.movie or self._signal_weight(interaction) <= 0:
+                continue
+            for genre in _json_list(interaction.movie.genres):
+                preferences[genre.lower()] += self._signal_weight(interaction)
+        if not preferences:
+            return {}
+        total = sum(preferences.values())
+        scores = {}
+        for movie in self.db.scalars(select(Movie).where(Movie.id.not_in(excluded))).all():
+            overlap = sum(preferences.get(genre.lower(), 0.0) for genre in _json_list(movie.genres))
+            if overlap:
+                scores[movie.id] = overlap / total
+        return scores
+
     @staticmethod
     def _normalize(scores: dict[int, float]) -> dict[int, float]:
         if not scores:
@@ -233,20 +253,22 @@ class RecommendationService:
             return {key: float(value > 0) for key, value in scores.items()}
         return {key: max(0.0, min(1.0, (value - low) / (high - low))) for key, value in scores.items()}
 
-    def _rank_candidates(self, candidates: dict[int, RecommendationCandidate], limit: int, weights: tuple[float, float, float]) -> list[RecommendationCandidate]:
-        content_weight, collaborative_weight, popularity_weight = weights
+    def _rank_candidates(self, candidates: dict[int, RecommendationCandidate], limit: int, weights: tuple[float, ...]) -> list[RecommendationCandidate]:
+        content_weight, collaborative_weight, popularity_weight = weights[:3]
+        genre_weight = weights[3] if len(weights) > 3 else 0.0
         content = self._normalize({key: value.content_score for key, value in candidates.items()})
         collaborative = self._normalize({key: value.collaborative_score for key, value in candidates.items()})
         popularity = self._normalize({key: value.popularity_score for key, value in candidates.items()})
+        genre = self._normalize({key: value.genre_score for key, value in candidates.items()})
         remaining = []
         for candidate in candidates.values():
-            candidate.final_score = content.get(candidate.movie.id, 0.0) * content_weight + collaborative.get(candidate.movie.id, 0.0) * collaborative_weight + popularity.get(candidate.movie.id, 0.0) * popularity_weight
+            candidate.final_score = content.get(candidate.movie.id, 0.0) * content_weight + collaborative.get(candidate.movie.id, 0.0) * collaborative_weight + popularity.get(candidate.movie.id, 0.0) * popularity_weight + genre.get(candidate.movie.id, 0.0) * genre_weight
             remaining.append(candidate)
         selected, genre_counts = [], defaultdict(int)
         while remaining and len(selected) < limit:
             index = max(
                 range(len(remaining)),
-                key=lambda i: remaining[i].final_score - 0.08 * max((genre_counts[g.lower()] for g in _json_list(remaining[i].movie.genres)), default=0),
+                key=lambda i: (remaining[i].final_score - 0.08 * max((genre_counts[g.lower()] for g in _json_list(remaining[i].movie.genres)), default=0), -remaining[i].movie.id),
             )
             candidate = remaining.pop(index)
             selected.append(candidate)
@@ -260,13 +282,15 @@ class RecommendationService:
         content = self._content_scores(interactions, excluded, limit)
         collaborative = self._collaborative_scores(interactions, excluded, limit)
         popularity = self._popularity_scores(excluded, limit)
+        genres = self._genre_preference_scores(interactions, excluded)
         mapped = sum(self._signal_weight(item) > 0 and item.movie is not None and item.movie.movielens_id is not None for item in interactions)
         cw = self.settings.recommendation_content_weight if content else 0.0
         lw = self.settings.recommendation_collaborative_weight if mapped >= self.settings.recommendation_min_collaborative_signals and collaborative else 0.0
         pw = self.settings.recommendation_popularity_weight if popularity else 0.0
+        gw = self.settings.recommendation_genre_weight if genres else 0.0
         if not content and not collaborative:
             pw = 1.0
-        total = cw + lw + pw or 1.0
+        total = cw + lw + pw + gw or 1.0
         candidates: dict[int, RecommendationCandidate] = {}
         for movie_id, score in content.items():
             movie = self.movie_service.get_movie(movie_id)
@@ -282,8 +306,12 @@ class RecommendationService:
             if movie:
                 candidate = candidates.setdefault(movie_id, RecommendationCandidate(movie))
                 candidate.popularity_score = score
-        ranked = self._rank_candidates(candidates, limit, (cw / total, lw / total, pw / total))
-        return [{"movie": movie_to_dict(item.movie), "content_score": round(item.content_score, 6), "collaborative_score": round(item.collaborative_score, 6), "popularity_score": round(item.popularity_score, 6), "score": round(item.final_score, 6), "recommendation_type": item.model_type(), "explanation": "Based on your taste profile and catalogue popularity."} for item in ranked]
+        for movie_id, score in genres.items():
+            movie = self.movie_service.get_movie(movie_id)
+            if movie:
+                candidates.setdefault(movie_id, RecommendationCandidate(movie)).genre_score = score
+        ranked = self._rank_candidates(candidates, limit, (cw / total, lw / total, pw / total, gw / total))
+        return [{"movie": movie_to_dict(item.movie), "content_score": round(item.content_score, 6), "collaborative_score": round(item.collaborative_score, 6), "popularity_score": round(item.popularity_score, 6), "score": round(item.final_score, 6), "recommendation_type": item.model_type(), "explanation": "Based on your taste profile, genre preferences, and catalogue popularity."} for item in ranked]
 
     @staticmethod
     def _cache_fresh(profile: UserTasteProfile, rows: list[CachedRecommendation], stale_minutes: int) -> bool:
