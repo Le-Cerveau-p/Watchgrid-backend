@@ -3,7 +3,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Movie, Notification, User, UserMovieInteraction, UserTasteProfile
+from ..models import Movie, Notification, User, UserMovieInteraction
 from .movie_service import _json_list
 
 

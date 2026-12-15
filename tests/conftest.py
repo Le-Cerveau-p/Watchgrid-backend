@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import uuid
 import sys
 from pathlib import Path
 
@@ -13,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.database import Base, SessionLocal, engine
-from app.models import Movie, User
+from app.models import User
 from app.security import hash_password
 from app.services.artifact_store import ArtifactStore
 

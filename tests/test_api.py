@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from app.database import SessionLocal
-from app.models import Movie, MovieComment, UserMovieInteraction
-from app.security import hash_password
+from app.models import Movie
 
 
 def register_and_login(client):
