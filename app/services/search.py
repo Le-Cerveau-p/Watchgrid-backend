@@ -63,6 +63,11 @@ class SearchService:
         return [movie_to_dict(movie, include_internal=True) for movie in page], total
 
     def semantic_search(self, query: str, limit: int = 20, offset: int = 0, user_id: str | None = None) -> tuple[list[dict[str, Any]], int]:
+        query = query.strip()
+        if not query:
+            return [], 0
+        limit = min(max(limit, 1), 100)
+        offset = max(offset, 0)
         if self.artifacts.semantic_model is None:
             raise RuntimeError("SentenceTransformer model is not available")
 

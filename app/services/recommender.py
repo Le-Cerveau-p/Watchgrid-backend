@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import json
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -128,7 +129,43 @@ class RecommendationService:
             self.db.flush()
         profile.positive_count = sum(self._signal_weight(item) > 0 for item in interactions)
         profile.negative_count = sum(item.liked in NEGATIVE_LIKES or (item.rating is not None and item.rating <= 4) for item in interactions)
+        vector = self.preference_profile_vector(interactions)
+        profile.profile_embedding = json.dumps(vector.tolist()) if vector is not None else None
         return profile
+
+    def preference_profile_vector(self, interactions: list[UserMovieInteraction]) -> np.ndarray | None:
+        """Build a normalized taste vector from rated and liked movies."""
+        vectors: list[np.ndarray] = []
+        weights: list[float] = []
+        for interaction in interactions:
+            movie = interaction.movie
+            row = self._embedding_row_for_movie(movie) if movie else None
+            if row is None:
+                continue
+            weight = self._preference_weight(interaction)
+            if weight == 0:
+                continue
+            vectors.append(np.asarray(self.artifacts.movie_embeddings[row], dtype=np.float32))
+            weights.append(weight)
+        if not vectors:
+            return None
+        if math.isclose(sum(weights), 0.0):
+            return None
+        profile_vector = np.average(np.stack(vectors), axis=0, weights=np.asarray(weights, dtype=np.float32))
+        norm = np.linalg.norm(profile_vector)
+        if not norm:
+            return None
+        return (profile_vector / norm).astype(np.float32)
+
+    @staticmethod
+    def _preference_weight(interaction: UserMovieInteraction) -> float:
+        if interaction.liked in POSITIVE_LIKES:
+            return POSITIVE_LIKES[interaction.liked]
+        if interaction.liked in NEGATIVE_LIKES:
+            return NEGATIVE_LIKES[interaction.liked]
+        if interaction.rating is not None:
+            return max(-1.0, min(1.0, (interaction.rating - 5.0) / 4.0))
+        return 0.25 if interaction.watched else 0.0
 
     @staticmethod
     def _excluded_ids(interactions: list[UserMovieInteraction]) -> set[int]:

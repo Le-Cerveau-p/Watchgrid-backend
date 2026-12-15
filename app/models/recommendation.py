@@ -18,6 +18,7 @@ class UserTasteProfile(Base):
     dirty: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     positive_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     negative_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    profile_embedding: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     user = relationship("User", back_populates="taste_profile")

@@ -105,6 +105,16 @@ python -m ruff check app tests scripts
 
 GitHub Actions runs linting and tests automatically on pushes and pull requests.
 
+## Generate local movie embeddings
+
+After importing movies, generate or rebuild the local FAISS content-search artifacts with:
+
+```powershell
+python scripts/generate_movie_embeddings.py --output-dir ..\Artifact\local-content
+```
+
+The command uses the configured `SENTENCE_TRANSFORMER_MODEL` (default: `all-MiniLM-L6-v2`) and writes the generated artifacts to the selected output directory. Do not commit the generated model files; they are excluded by the project `.gitignore`.
+
 ## API health check
 
 Once the server is running, visit `http://localhost:8000/api/health`.
