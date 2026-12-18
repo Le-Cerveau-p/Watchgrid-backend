@@ -1,6 +1,6 @@
 from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from ..schemas.movie import MovieBase
 from ..services.movie_service import MovieService, movie_to_dict
 from ..services.notification_service import NotificationService
 from ..services.movie_sync import sync_from_tmdb
+from ..services.index_rebuild import rebuild_movie_index, rebuild_status
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -103,14 +104,20 @@ def create_movie(movie: MovieBase, db: Session = Depends(get_db_session), _: Use
 
 
 @router.post("/movies/sync")
-def sync_movie_catalog(pages: int = 1, db: Session = Depends(get_db_session), _: User = Depends(require_admin)):
+def sync_movie_catalog(request: Request, background_tasks: BackgroundTasks, pages: int = 1, db: Session = Depends(get_db_session), _: User = Depends(require_admin)):
     if pages < 1 or pages > 10:
         raise HTTPException(status_code=400, detail="pages must be between 1 and 10")
     try:
         result = sync_from_tmdb(db, pages=pages)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return asdict(result)
+    background_tasks.add_task(rebuild_movie_index, request.app)
+    return {**asdict(result), "index_rebuild": "queued"}
+
+
+@router.get("/movies/sync/status")
+def movie_sync_status(db: Session = Depends(get_db_session), _: User = Depends(require_admin)):
+    return rebuild_status()
 
 
 @router.patch("/movies/{movie_id}")

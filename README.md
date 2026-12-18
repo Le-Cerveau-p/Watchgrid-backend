@@ -131,6 +131,8 @@ python scripts/sync_movies.py --pages 1
 
 Admins can also call `POST /api/admin/movies/sync?pages=1`. The sync is idempotent: TMDB IDs prevent duplicates, existing records are updated, and invalid records are skipped. A daily scheduler such as Cloudflare Cron or GitHub Actions can call the same backend command or protected admin endpoint later.
 
+After a successful sync, the API queues one background content-index rebuild. The new release is built separately and becomes active only after completion; the previous release remains available if rebuilding fails. Check progress with `GET /api/admin/movies/sync/status`.
+
 ## Generate local movie embeddings
 
 After importing movies, generate or rebuild the local FAISS content-search artifacts with:

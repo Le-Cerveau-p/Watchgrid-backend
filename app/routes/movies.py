@@ -13,6 +13,14 @@ from ..services.recommender import RecommendationService
 router = APIRouter(prefix="/api/movies", tags=["movies"])
 
 
+@router.get("/filters")
+def movie_filters(db: Session = Depends(get_db_session)):
+    movies = db.scalars(select(Movie)).all()
+    genres = sorted({genre.strip() for movie in movies for genre in (movie.genres or "").replace("[", "").replace("]", "").replace('"', "").split(",") if genre.strip()})
+    languages = sorted({movie.language for movie in movies if movie.language})
+    return {"genres": genres, "languages": languages}
+
+
 @router.get("", response_model=MovieListResponse)
 def list_movies(
     query: str | None = None,

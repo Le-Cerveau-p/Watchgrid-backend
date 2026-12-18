@@ -19,6 +19,7 @@ class Movie(Base):
     movielens_id: Mapped[int | None] = mapped_column(Integer, unique=True, index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(500), index=True, nullable=False)
     overview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    language: Mapped[str | None] = mapped_column(String(16), index=True, nullable=True)
     release_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     release_year: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     vote_average: Mapped[float | None] = mapped_column(Float, nullable=True, default=0.0)

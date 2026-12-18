@@ -28,6 +28,7 @@ def _parse_list(value):
 class MovieBase(BaseModel):
     title: str
     overview: str | None = None
+    language: str | None = None
     release_year: int | None = None
     vote_average: float | None = None
     vote_count: int | None = None

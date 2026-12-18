@@ -42,6 +42,7 @@ class TmdbProvider:
             "tmdb_id": str(movie["id"]),
             "title": movie.get("title") or movie.get("original_title") or "Untitled",
             "overview": movie.get("overview"),
+            "language": movie.get("original_language"),
             "release_date": parsed_date,
             "release_year": parsed_date.year if parsed_date else None,
             "vote_average": movie.get("vote_average", 0),
